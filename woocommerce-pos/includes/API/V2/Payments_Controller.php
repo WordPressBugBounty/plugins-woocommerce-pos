@@ -19,6 +19,7 @@ use WCPOS\WooCommercePOS\Payments\Contract\Ledger_Persistence_Exception;
 use WCPOS\WooCommercePOS\Payments\Contract\Money_Command;
 use WCPOS\WooCommercePOS\Payments\Contract\Order_Lock;
 use WCPOS\WooCommercePOS\Services\Fiscal_Record_Writers;
+use WCPOS\WooCommercePOS\Services\Permission_Rules;
 use WCPOS\WooCommercePOS\Sync\Order_Serializer;
 use WP_Error;
 use WP_REST_Request;
@@ -52,6 +53,7 @@ class Payments_Controller extends WC_REST_Controller {
 		'intent_item'  => 'intent',
 		'capture_item' => 'capture',
 		'void_item'    => 'void',
+		'correct_item' => 'correct',
 		'refund_item'  => 'refund',
 		'submit_item'  => 'submit',
 		'cancel_item'  => 'cancel',
@@ -72,6 +74,17 @@ class Payments_Controller extends WC_REST_Controller {
 			$payment_path . '/(?P<uuid>[0-9a-fA-F-]{36})/capture' => array( WP_REST_Server::CREATABLE, 'capture_item' ),
 			$payment_path . '/(?P<uuid>[0-9a-fA-F-]{36})/refund' => array( WP_REST_Server::CREATABLE, 'refund_item' ),
 			$payment_path . '/(?P<uuid>[0-9a-fA-F-]{36})/void' => array( WP_REST_Server::CREATABLE, 'void_item' ),
+			$payment_path . '/(?P<uuid>[0-9a-fA-F-]{36})/correct' => array(
+				WP_REST_Server::CREATABLE,
+				'correct_item',
+				array(
+					'method_id' => array(
+						'type'     => 'string',
+						'required' => true,
+					),
+					'reference' => array( 'type' => 'string' ),
+				),
+			),
 		);
 		foreach ( $routes as $route => $definition ) {
 			register_rest_route(
@@ -108,6 +121,7 @@ class Payments_Controller extends WC_REST_Controller {
 							);
 						},
 						'permission_callback' => array( $this, 'payments_permissions_check' ),
+						'args'                => $definition[2] ?? array(),
 					),
 				)
 			);
@@ -286,6 +300,25 @@ class Payments_Controller extends WC_REST_Controller {
 	}
 
 	/**
+	 * Correct a captured manual payment's tender: answers R+, the money on the target method (#3647).
+	 *
+	 * @param WP_REST_Request    $request Request object.
+	 * @param Money_Command|null $command The command; its entry rides the corrected row.
+	 * @return \WP_REST_Response|WP_Error
+	 */
+	public function correct_item( $request, ?Money_Command $command = null ) {
+		$order = $this->get_order( (int) $request['id'] );
+		if ( is_wp_error( $order ) ) {
+			return $order;
+		}
+		$row = Ledger::instance()->correct( $order, strtolower( (string) $request['uuid'] ), (string) $request['method_id'], $command, (string) $request['reference'] );
+		if ( is_wp_error( $row ) ) {
+			return $row;
+		}
+		return $this->payment_response( $row, $order );
+	}
+
+	/**
 	 * Create a payment intent and return its transient handoff.
 	 *
 	 * @param WP_REST_Request    $request Request object.
@@ -431,6 +464,10 @@ class Payments_Controller extends WC_REST_Controller {
 		$order = wc_get_order( $order_id );
 		if ( ! $order instanceof WC_Order ) {
 			return new WP_Error( 'wcpos_order_not_found', __( 'Order not found.', 'woocommerce-pos' ), array( 'status' => 404 ) );
+		}
+		// Payments on an order need the right to edit that order.
+		if ( true !== Permission_Rules::verdict( 'orders', 'edit', $order_id, 0, 'v2' ) ) {
+			return new WP_Error( 'wcpos_rest_cannot_edit_order', __( 'Sorry, you are not allowed to edit this order.', 'woocommerce-pos' ), array( 'status' => rest_authorization_required_code() ) );
 		}
 		return $order;
 	}

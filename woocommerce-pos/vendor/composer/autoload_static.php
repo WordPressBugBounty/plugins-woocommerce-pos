@@ -4,7 +4,7 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInit95a6da7c40f3072145b1fd9035114571
+class ComposerStaticInite6ad7c866581ddc61567ae6391a560e4
 {
     public static $files = array (
         '23c18046f52bef3eea034657bafda50f' => __DIR__ . '/..' . '/symfony/polyfill-php81/bootstrap.php',
@@ -412,7 +412,9 @@ class ComposerStaticInit95a6da7c40f3072145b1fd9035114571
         'WCPOS\\WooCommercePOS\\Admin\\Products\\Single_Product' => __DIR__ . '/../..' . '/includes/Admin/Products/Single_Product.php',
         'WCPOS\\WooCommercePOS\\Admin\\Settings' => __DIR__ . '/../..' . '/includes/Admin/Settings.php',
         'WCPOS\\WooCommercePOS\\Admin\\Templates\\Single_Template' => __DIR__ . '/../..' . '/includes/Admin/Templates/Single_Template.php',
+        'WCPOS\\WooCommercePOS\\Admin\\User_Identity_Tool' => __DIR__ . '/../..' . '/includes/Admin/User_Identity_Tool.php',
         'WCPOS\\WooCommercePOS\\CLI\\Anon_ID_Command' => __DIR__ . '/../..' . '/includes/CLI/Anon_ID_Command.php',
+        'WCPOS\\WooCommercePOS\\CLI\\User_Identity_Command' => __DIR__ . '/../..' . '/includes/CLI/User_Identity_Command.php',
         'WCPOS\\WooCommercePOS\\Catalog_Visibility' => __DIR__ . '/../..' . '/includes/Catalog_Visibility.php',
         'WCPOS\\WooCommercePOS\\Deactivator' => __DIR__ . '/../..' . '/includes/Deactivator.php',
         'WCPOS\\WooCommercePOS\\Emails' => __DIR__ . '/../..' . '/includes/Emails.php',
@@ -492,6 +494,7 @@ class ComposerStaticInit95a6da7c40f3072145b1fd9035114571
         'WCPOS\\WooCommercePOS\\Services\\Cloud_Print_Trigger_Service' => __DIR__ . '/../..' . '/includes/Services/Cloud_Print_Trigger_Service.php',
         'WCPOS\\WooCommercePOS\\Services\\Cloudflare_Detector' => __DIR__ . '/../..' . '/includes/Services/Cloudflare_Detector.php',
         'WCPOS\\WooCommercePOS\\Services\\Core_Order_Audit_Guard' => __DIR__ . '/../..' . '/includes/Services/Core_Order_Audit_Guard.php',
+        'WCPOS\\WooCommercePOS\\Services\\Credential_Lockout' => __DIR__ . '/../..' . '/includes/Services/Credential_Lockout.php',
         'WCPOS\\WooCommercePOS\\Services\\Customer_Meta_Parity' => __DIR__ . '/../..' . '/includes/Services/Customer_Meta_Parity.php',
         'WCPOS\\WooCommercePOS\\Services\\Decimal_Quantities' => __DIR__ . '/../..' . '/includes/Services/Decimal_Quantities.php',
         'WCPOS\\WooCommercePOS\\Services\\Error_Reporter' => __DIR__ . '/../..' . '/includes/Services/Error_Reporter.php',
@@ -583,6 +586,7 @@ class ComposerStaticInit95a6da7c40f3072145b1fd9035114571
         'WCPOS\\WooCommercePOS\\Services\\Tax_Id_Types' => __DIR__ . '/../..' . '/includes/Services/Tax_Id_Types.php',
         'WCPOS\\WooCommercePOS\\Services\\Tax_Id_Writer' => __DIR__ . '/../..' . '/includes/Services/Tax_Id_Writer.php',
         'WCPOS\\WooCommercePOS\\Services\\Template_Pdf_Service' => __DIR__ . '/../..' . '/includes/Services/Template_Pdf_Service.php',
+        'WCPOS\\WooCommercePOS\\Services\\Unverified_Refund_Guard' => __DIR__ . '/../..' . '/includes/Services/Unverified_Refund_Guard.php',
         'WCPOS\\WooCommercePOS\\Services\\Variable_Price_Range' => __DIR__ . '/../..' . '/includes/Services/Variable_Price_Range.php',
         'WCPOS\\WooCommercePOS\\Storefront_Receipts' => __DIR__ . '/../..' . '/includes/Storefront_Receipts.php',
         'WCPOS\\WooCommercePOS\\Sync\\Api' => __DIR__ . '/../..' . '/includes/Sync/Api.php',
@@ -596,6 +600,7 @@ class ComposerStaticInit95a6da7c40f3072145b1fd9035114571
         'WCPOS\\WooCommercePOS\\Sync\\Create_Identity' => __DIR__ . '/../..' . '/includes/Sync/Create_Identity.php',
         'WCPOS\\WooCommercePOS\\Sync\\Customer_Search' => __DIR__ . '/../..' . '/includes/Sync/Customer_Search.php',
         'WCPOS\\WooCommercePOS\\Sync\\Digest_Index' => __DIR__ . '/../..' . '/includes/Sync/Digest_Index.php',
+        'WCPOS\\WooCommercePOS\\Sync\\Digest_Support' => __DIR__ . '/../..' . '/includes/Sync/Digest_Support.php',
         'WCPOS\\WooCommercePOS\\Sync\\Endpoint_Permissions' => __DIR__ . '/../..' . '/includes/Sync/Endpoint_Permissions.php',
         'WCPOS\\WooCommercePOS\\Sync\\Header_Mirror' => __DIR__ . '/../..' . '/includes/Sync/Header_Mirror.php',
         'WCPOS\\WooCommercePOS\\Sync\\Health' => __DIR__ . '/../..' . '/includes/Sync/Health.php',
@@ -673,10 +678,10 @@ class ComposerStaticInit95a6da7c40f3072145b1fd9035114571
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInit95a6da7c40f3072145b1fd9035114571::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInit95a6da7c40f3072145b1fd9035114571::$prefixDirsPsr4;
-            $loader->prefixesPsr0 = ComposerStaticInit95a6da7c40f3072145b1fd9035114571::$prefixesPsr0;
-            $loader->classMap = ComposerStaticInit95a6da7c40f3072145b1fd9035114571::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInite6ad7c866581ddc61567ae6391a560e4::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInite6ad7c866581ddc61567ae6391a560e4::$prefixDirsPsr4;
+            $loader->prefixesPsr0 = ComposerStaticInite6ad7c866581ddc61567ae6391a560e4::$prefixesPsr0;
+            $loader->classMap = ComposerStaticInite6ad7c866581ddc61567ae6391a560e4::$classMap;
 
         }, null, ClassLoader::class);
     }
