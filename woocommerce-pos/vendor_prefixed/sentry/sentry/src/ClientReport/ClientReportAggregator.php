@@ -24,7 +24,7 @@ class ClientReportAggregator
      * ]
      *```
      *
-     * @var array<array<string, int>>
+     * @var array<string, array<string, int>>
      */
     private $reports = [];
     public function add(DataCategory $category, Reason $reason, int $quantity) : void

@@ -1,9 +1,9 @@
 <?php return array(
     'root' => array(
         'name' => 'wcpos/woocommerce-pos',
-        'pretty_version' => 'v2.0.6',
-        'version' => '2.0.6.0',
-        'reference' => 'd4495ab7be306ea06e3629d36083a95de2ce6a49',
+        'pretty_version' => 'v2.0.7',
+        'version' => '2.0.7.0',
+        'reference' => '28ffbd4ad32eef96a32a7fabaa609768cda01093',
         'type' => 'wordpress-plugin',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
@@ -89,9 +89,9 @@
             'dev_requirement' => false,
         ),
         'wcpos/woocommerce-pos' => array(
-            'pretty_version' => 'v2.0.6',
-            'version' => '2.0.6.0',
-            'reference' => 'd4495ab7be306ea06e3629d36083a95de2ce6a49',
+            'pretty_version' => 'v2.0.7',
+            'version' => '2.0.7.0',
+            'reference' => '28ffbd4ad32eef96a32a7fabaa609768cda01093',
             'type' => 'wordpress-plugin',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),

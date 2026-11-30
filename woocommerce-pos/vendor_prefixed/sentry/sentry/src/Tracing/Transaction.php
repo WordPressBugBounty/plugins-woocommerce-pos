@@ -28,10 +28,6 @@ final class Transaction extends Span
      */
     private $name;
     /**
-     * @var Transaction The transaction
-     */
-    protected $transaction;
-    /**
      * @var TransactionMetadata
      */
     protected $metadata;
@@ -89,7 +85,7 @@ final class Transaction extends Span
         if ($this->metadata->getDynamicSamplingContext() !== null) {
             return $this->metadata->getDynamicSamplingContext();
         }
-        $samplingContext = DynamicSamplingContext::fromTransaction($this->transaction, $this->hub);
+        $samplingContext = DynamicSamplingContext::fromTransaction($this, $this->hub);
         $this->getMetadata()->setDynamicSamplingContext($samplingContext);
         return $samplingContext;
     }

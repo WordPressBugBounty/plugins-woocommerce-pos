@@ -4,7 +4,7 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInite6ad7c866581ddc61567ae6391a560e4
+class ComposerStaticInitd01d612f68d5b725368a4fdff973edf8
 {
     public static $files = array (
         '23c18046f52bef3eea034657bafda50f' => __DIR__ . '/..' . '/symfony/polyfill-php81/bootstrap.php',
@@ -358,6 +358,7 @@ class ComposerStaticInite6ad7c866581ddc61567ae6391a560e4
         'WCPOS\\WooCommercePOS\\API\\V2\\Catalog_Proxy_Controller' => __DIR__ . '/../..' . '/includes/API/V2/Catalog_Proxy_Controller.php',
         'WCPOS\\WooCommercePOS\\API\\V2\\Changes_Controller' => __DIR__ . '/../..' . '/includes/API/V2/Changes_Controller.php',
         'WCPOS\\WooCommercePOS\\API\\V2\\Closures_Controller' => __DIR__ . '/../..' . '/includes/API/V2/Closures_Controller.php',
+        'WCPOS\\WooCommercePOS\\API\\V2\\Coupon_Types_Controller' => __DIR__ . '/../..' . '/includes/API/V2/Coupon_Types_Controller.php',
         'WCPOS\\WooCommercePOS\\API\\V2\\Digests_Controller' => __DIR__ . '/../..' . '/includes/API/V2/Digests_Controller.php',
         'WCPOS\\WooCommercePOS\\API\\V2\\Echo_Probe' => __DIR__ . '/../..' . '/includes/API/V2/Echo_Probe.php',
         'WCPOS\\WooCommercePOS\\API\\V2\\Integrity_Controller' => __DIR__ . '/../..' . '/includes/API/V2/Integrity_Controller.php',
@@ -461,6 +462,7 @@ class ComposerStaticInite6ad7c866581ddc61567ae6391a560e4
         'WCPOS\\WooCommercePOS\\Payments\\Contract\\Money_Command' => __DIR__ . '/../..' . '/includes/Payments/Contract/Money_Command.php',
         'WCPOS\\WooCommercePOS\\Payments\\Contract\\Order_Lock' => __DIR__ . '/../..' . '/includes/Payments/Contract/Order_Lock.php',
         'WCPOS\\WooCommercePOS\\Payments\\Contract\\Payment_Index' => __DIR__ . '/../..' . '/includes/Payments/Contract/Payment_Index.php',
+        'WCPOS\\WooCommercePOS\\Payments\\Contract\\Payment_Veto' => __DIR__ . '/../..' . '/includes/Payments/Contract/Payment_Veto.php',
         'WCPOS\\WooCommercePOS\\Payments\\Contract\\Payments_Sweeper' => __DIR__ . '/../..' . '/includes/Payments/Contract/Payments_Sweeper.php',
         'WCPOS\\WooCommercePOS\\Payments\\Contract\\Projection' => __DIR__ . '/../..' . '/includes/Payments/Contract/Projection.php',
         'WCPOS\\WooCommercePOS\\Payments\\Contract\\Sale_State' => __DIR__ . '/../..' . '/includes/Payments/Contract/Sale_State.php',
@@ -678,10 +680,10 @@ class ComposerStaticInite6ad7c866581ddc61567ae6391a560e4
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInite6ad7c866581ddc61567ae6391a560e4::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInite6ad7c866581ddc61567ae6391a560e4::$prefixDirsPsr4;
-            $loader->prefixesPsr0 = ComposerStaticInite6ad7c866581ddc61567ae6391a560e4::$prefixesPsr0;
-            $loader->classMap = ComposerStaticInite6ad7c866581ddc61567ae6391a560e4::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInitd01d612f68d5b725368a4fdff973edf8::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInitd01d612f68d5b725368a4fdff973edf8::$prefixDirsPsr4;
+            $loader->prefixesPsr0 = ComposerStaticInitd01d612f68d5b725368a4fdff973edf8::$prefixesPsr0;
+            $loader->classMap = ComposerStaticInitd01d612f68d5b725368a4fdff973edf8::$classMap;
 
         }, null, ClassLoader::class);
     }
