@@ -4,7 +4,7 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInitd01d612f68d5b725368a4fdff973edf8
+class ComposerStaticInitc273d51e039c2aca5f2d57c21b7131d4
 {
     public static $files = array (
         '23c18046f52bef3eea034657bafda50f' => __DIR__ . '/..' . '/symfony/polyfill-php81/bootstrap.php',
@@ -393,6 +393,7 @@ class ComposerStaticInitd01d612f68d5b725368a4fdff973edf8
         'WCPOS\\WooCommercePOS\\API\\V2\\Writers\\Customer_Writer' => __DIR__ . '/../..' . '/includes/API/V2/Writers/Customer_Writer.php',
         'WCPOS\\WooCommercePOS\\API\\V2\\Writers\\Null_Writer' => __DIR__ . '/../..' . '/includes/API/V2/Writers/Null_Writer.php',
         'WCPOS\\WooCommercePOS\\API\\V2\\Writers\\Order_Writer' => __DIR__ . '/../..' . '/includes/API/V2/Writers/Order_Writer.php',
+        'WCPOS\\WooCommercePOS\\API\\V2\\Writers\\Product_Writer' => __DIR__ . '/../..' . '/includes/API/V2/Writers/Product_Writer.php',
         'WCPOS\\WooCommercePOS\\API\\V2\\Writers\\Pushable_Document' => __DIR__ . '/../..' . '/includes/API/V2/Writers/Pushable_Document.php',
         'WCPOS\\WooCommercePOS\\API\\V2\\Writers\\Variation_Writer' => __DIR__ . '/../..' . '/includes/API/V2/Writers/Variation_Writer.php',
         'WCPOS\\WooCommercePOS\\Abstracts\\Store' => __DIR__ . '/../..' . '/includes/Abstracts/Store.php',
@@ -680,10 +681,10 @@ class ComposerStaticInitd01d612f68d5b725368a4fdff973edf8
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInitd01d612f68d5b725368a4fdff973edf8::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInitd01d612f68d5b725368a4fdff973edf8::$prefixDirsPsr4;
-            $loader->prefixesPsr0 = ComposerStaticInitd01d612f68d5b725368a4fdff973edf8::$prefixesPsr0;
-            $loader->classMap = ComposerStaticInitd01d612f68d5b725368a4fdff973edf8::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInitc273d51e039c2aca5f2d57c21b7131d4::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInitc273d51e039c2aca5f2d57c21b7131d4::$prefixDirsPsr4;
+            $loader->prefixesPsr0 = ComposerStaticInitc273d51e039c2aca5f2d57c21b7131d4::$prefixesPsr0;
+            $loader->classMap = ComposerStaticInitc273d51e039c2aca5f2d57c21b7131d4::$classMap;
 
         }, null, ClassLoader::class);
     }

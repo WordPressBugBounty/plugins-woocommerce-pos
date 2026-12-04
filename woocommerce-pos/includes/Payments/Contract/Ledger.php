@@ -2700,10 +2700,23 @@ class Ledger {
 		$id = $order->get_id();
 		// A stamped sale a callback or wp-admin already moved to a paid status had its paid transition outside the ledger.
 		if ( ! Completion_Stamp::is_paid( $order ) ) {
-			$order->payment_complete();
+			$reached = array();
+			$witness = static function ( $order_id, $from, $to ) use ( $id, &$reached ) {
+				if ( (int) $order_id === $id ) {
+					$reached[] = (string) $to;
+				}
+			};
+			add_action( 'woocommerce_order_status_changed', $witness, 10, 3 );
+			try {
+				$order->payment_complete();
+			} finally {
+				remove_action( 'woocommerce_order_status_changed', $witness, 10 );
+			}
 			$order = $this->fresh( $id );
 			if ( ! self::paid_now( $order ) ) {
-				throw Ledger_Persistence_Exception::at( 'paid', 'WCPOS paid transition was not persisted.' );
+				$error               = Ledger_Persistence_Exception::at( 'paid', 'WCPOS paid transition was not persisted.' );
+				$error->transitioned = (bool) array_intersect( $reached, Completion_Stamp::completed_statuses( $order ) );
+				throw $error;
 			}
 		}
 		$wire = json_decode( (string) wp_json_encode( array_map( array( __CLASS__, 'to_wire' ), $rows ) ), true );
@@ -2872,7 +2885,7 @@ class Ledger {
 	 * @param int $id Order id.
 	 * @throws Ledger_Persistence_Exception When the order cannot be read.
 	 */
-	private function fresh( int $id ): WC_Order {
+	public function fresh( int $id ): WC_Order {
 		clean_post_cache( $id );
 		if ( class_exists( \Automattic\WooCommerce\Caches\OrderCache::class ) ) {
 			wc_get_container()->get( \Automattic\WooCommerce\Caches\OrderCache::class )->remove( $id );
@@ -2978,7 +2991,7 @@ class Ledger {
 	/**
 	 * The sweep's index, `_wcpos_payment_live`, written last, from storage (the index never claims more than storage
 	 * holds): the rows still live or owed, the uncounted captured rows of a completion that is due but not stored
-	 * (`completion_due()`: the sweep's trailing write completes it), and the attempts the resolver still has to ask about.
+	 * (`completion_due()`: the sweep's trailing write completes it), voided device rows awaiting a late check, and the attempts the resolver still has to ask about.
 	 * Saved meta-only, and only when it differs, after a read-back confirmed what it is computed from; a write whose rows
 	 * did not land never reaches here, so the index keeps listing what it listed before. The index is the sweep's only way
 	 * back to this order, so a write that leaves something live must prove the index lists it: a read-back that does not
@@ -2995,7 +3008,7 @@ class Ledger {
 		$due  = $rows && $this->completion_due( $order, $rows );
 		foreach ( $rows as $row ) {
 			$debt = $due && 'captured' === ( $row['status'] ?? '' ) && ! Completion_History::of( $order )->counted( (string) $row['id'] );
-			if ( $debt || in_array( $row['status'] ?? '', array( 'pending', 'authorized' ), true ) || in_array( Command_Log::OWED, array_column( $row['commands'] ?? array(), 'phase' ), true ) ) {
+			if ( $debt || self::awaits_late_check( $row ) || in_array( $row['status'] ?? '', array( 'pending', 'authorized' ), true ) || in_array( Command_Log::OWED, array_column( $row['commands'] ?? array(), 'phase' ), true ) ) {
 				$want[] = strtolower( (string) $row['id'] );
 			}
 		}
@@ -3141,6 +3154,16 @@ class Ledger {
 	 */
 	public static function is_unanswered( array $row ): bool {
 		return 'pending' === ( $row['status'] ?? '' ) && empty( array_diff_key( (array) ( $row['provider_refs'] ?? array() ), array( 'reader' => true ) ) );
+	}
+
+	/**
+	 * A voided device payment still awaiting the provider's answer to the sweep: the reader can take
+	 * a late tap, and the provider may send no webhook.
+	 *
+	 * @param array $row Payment row.
+	 */
+	public static function awaits_late_check( array $row ): bool {
+		return 'voided' === ( $row['status'] ?? '' ) && 'device' === ( $row['capture_mode'] ?? '' ) && empty( $row['provider_refs']['late_checked'] );
 	}
 
 	/**

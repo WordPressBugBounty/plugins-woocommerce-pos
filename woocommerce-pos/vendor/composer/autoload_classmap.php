@@ -313,6 +313,7 @@ return array(
     'WCPOS\\WooCommercePOS\\API\\V2\\Writers\\Customer_Writer' => $baseDir . '/includes/API/V2/Writers/Customer_Writer.php',
     'WCPOS\\WooCommercePOS\\API\\V2\\Writers\\Null_Writer' => $baseDir . '/includes/API/V2/Writers/Null_Writer.php',
     'WCPOS\\WooCommercePOS\\API\\V2\\Writers\\Order_Writer' => $baseDir . '/includes/API/V2/Writers/Order_Writer.php',
+    'WCPOS\\WooCommercePOS\\API\\V2\\Writers\\Product_Writer' => $baseDir . '/includes/API/V2/Writers/Product_Writer.php',
     'WCPOS\\WooCommercePOS\\API\\V2\\Writers\\Pushable_Document' => $baseDir . '/includes/API/V2/Writers/Pushable_Document.php',
     'WCPOS\\WooCommercePOS\\API\\V2\\Writers\\Variation_Writer' => $baseDir . '/includes/API/V2/Writers/Variation_Writer.php',
     'WCPOS\\WooCommercePOS\\Abstracts\\Store' => $baseDir . '/includes/Abstracts/Store.php',
