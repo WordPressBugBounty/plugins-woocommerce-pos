@@ -24,8 +24,9 @@ trait BreadcrumbSeralizerTrait
     protected static function serializeBreadcrumb(Breadcrumb $breadcrumb) : array
     {
         $result = ['type' => $breadcrumb->getType(), 'category' => $breadcrumb->getCategory(), 'level' => $breadcrumb->getLevel(), 'timestamp' => $breadcrumb->getTimestamp()];
-        if ($breadcrumb->getMessage() !== null) {
-            $result['message'] = $breadcrumb->getMessage();
+        $message = $breadcrumb->getMessage();
+        if ($message !== null) {
+            $result['message'] = $message;
         }
         if (!empty($breadcrumb->getMetadata())) {
             $result['data'] = (object) $breadcrumb->getMetadata();

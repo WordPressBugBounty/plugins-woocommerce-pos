@@ -35,6 +35,7 @@ trait TraceHeaderParserTrait
     {
         $result = ['traceId' => null, 'parentSpanId' => null, 'parentSampled' => null, 'dynamicSamplingContext' => null, 'sampleRand' => null, 'parentSamplingRate' => null];
         $hasSentryTrace = \false;
+        $matches = [];
         if (\preg_match(self::$sentryTraceparentHeaderRegex, $sentryTrace, $matches)) {
             if (!empty($matches['trace_id'])) {
                 $result['traceId'] = new TraceId($matches['trace_id']);
@@ -118,8 +119,9 @@ trait TraceHeaderParserTrait
         }
         $options = $client->getOptions();
         $clientOrgId = $options->getOrgId();
-        if ($clientOrgId === null && $options->getDsn() !== null) {
-            $clientOrgId = $options->getDsn()->getOrgId();
+        $dsn = $options->getDsn();
+        if ($clientOrgId === null && $dsn !== null) {
+            $clientOrgId = $dsn->getOrgId();
         }
         $baggageOrgId = $samplingContext->get('org_id');
         $logger = $options->getLoggerOrNullLogger();

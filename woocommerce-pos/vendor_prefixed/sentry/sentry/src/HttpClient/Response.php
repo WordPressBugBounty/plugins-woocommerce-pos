@@ -30,7 +30,8 @@ final class Response
         $this->headers = $headers;
         $this->error = $error;
         foreach ($headers as $name => $value) {
-            $this->headerNames[\strtolower((string) $name)] = $name;
+            $name = (string) $name;
+            $this->headerNames[\strtolower($name)] = $name;
         }
     }
     public function getStatusCode() : int

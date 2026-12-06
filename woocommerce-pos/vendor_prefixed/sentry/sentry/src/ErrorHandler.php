@@ -109,7 +109,7 @@ final class ErrorHandler
      */
     private static $reservedMemory;
     /**
-     * @var int The amount of memory to reserve for the fatal error handler
+     * @var positive-int The amount of memory to reserve for the fatal error handler
      */
     private static $reservedMemorySize = self::DEFAULT_RESERVED_MEMORY_SIZE;
     /**
@@ -354,6 +354,7 @@ final class ErrorHandler
         self::$reservedMemory = null;
         $error = \error_get_last();
         if (!empty($error) && $error['type'] & (\E_ERROR | \E_PARSE | \E_CORE_ERROR | \E_CORE_WARNING | \E_COMPILE_ERROR | \E_COMPILE_WARNING)) {
+            $matches = [];
             // If we did not do so already and we are allowed to increase the memory limit, we do so when we detect an OOM error
             if (self::$didIncreaseMemoryLimit === \false && $this->memoryLimitIncreaseOnOutOfMemoryErrorValue !== null && \preg_match(self::OOM_MESSAGE_MATCHER, $error['message'], $matches) === 1) {
                 $currentMemoryLimit = (int) $matches['memory_limit'];

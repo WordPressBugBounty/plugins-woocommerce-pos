@@ -4,7 +4,7 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInitc273d51e039c2aca5f2d57c21b7131d4
+class ComposerStaticInitac74a4b26e24d1f782cdd11542768607
 {
     public static $files = array (
         '23c18046f52bef3eea034657bafda50f' => __DIR__ . '/..' . '/symfony/polyfill-php81/bootstrap.php',
@@ -508,7 +508,6 @@ class ComposerStaticInitc273d51e039c2aca5f2d57c21b7131d4
         'WCPOS\\WooCommercePOS\\Services\\Fiscal_Record_Writers' => __DIR__ . '/../..' . '/includes/Services/Fiscal_Record_Writers.php',
         'WCPOS\\WooCommercePOS\\Services\\Font_Pack_Loader' => __DIR__ . '/../..' . '/includes/Services/Font_Pack_Loader.php',
         'WCPOS\\WooCommercePOS\\Services\\Landing_Profile' => __DIR__ . '/../..' . '/includes/Services/Landing_Profile.php',
-        'WCPOS\\WooCommercePOS\\Services\\Legacy_Tables' => __DIR__ . '/../..' . '/includes/Services/Legacy_Tables.php',
         'WCPOS\\WooCommercePOS\\Services\\Lifecycle_Events' => __DIR__ . '/../..' . '/includes/Services/Lifecycle_Events.php',
         'WCPOS\\WooCommercePOS\\Services\\Local_Image_Resolver' => __DIR__ . '/../..' . '/includes/Services/Local_Image_Resolver.php',
         'WCPOS\\WooCommercePOS\\Services\\Meta_Data_Repair' => __DIR__ . '/../..' . '/includes/Services/Meta_Data_Repair.php',
@@ -681,10 +680,10 @@ class ComposerStaticInitc273d51e039c2aca5f2d57c21b7131d4
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInitc273d51e039c2aca5f2d57c21b7131d4::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInitc273d51e039c2aca5f2d57c21b7131d4::$prefixDirsPsr4;
-            $loader->prefixesPsr0 = ComposerStaticInitc273d51e039c2aca5f2d57c21b7131d4::$prefixesPsr0;
-            $loader->classMap = ComposerStaticInitc273d51e039c2aca5f2d57c21b7131d4::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInitac74a4b26e24d1f782cdd11542768607::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInitac74a4b26e24d1f782cdd11542768607::$prefixDirsPsr4;
+            $loader->prefixesPsr0 = ComposerStaticInitac74a4b26e24d1f782cdd11542768607::$prefixesPsr0;
+            $loader->classMap = ComposerStaticInitac74a4b26e24d1f782cdd11542768607::$classMap;
 
         }, null, ClassLoader::class);
     }

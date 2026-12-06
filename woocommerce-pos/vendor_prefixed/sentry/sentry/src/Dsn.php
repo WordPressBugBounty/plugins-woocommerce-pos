@@ -92,7 +92,8 @@ final class Dsn implements \Stringable
             $path = \substr($parsedDsn['path'], 0, $lastSlashPosition);
         }
         $orgId = null;
-        if (\preg_match(self::SENTRY_ORG_ID_REGEX, $parsedDsn['host'], $matches) == 1) {
+        $matches = [];
+        if (\preg_match(self::SENTRY_ORG_ID_REGEX, $parsedDsn['host'], $matches) === 1) {
             $orgId = (int) $matches[1];
         }
         return new self($parsedDsn['scheme'], $parsedDsn['host'], $parsedDsn['port'] ?? ($parsedDsn['scheme'] === 'http' ? 80 : 443), $projectId, $path, $parsedDsn['user'], $orgId);

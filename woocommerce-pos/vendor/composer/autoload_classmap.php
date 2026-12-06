@@ -428,7 +428,6 @@ return array(
     'WCPOS\\WooCommercePOS\\Services\\Fiscal_Record_Writers' => $baseDir . '/includes/Services/Fiscal_Record_Writers.php',
     'WCPOS\\WooCommercePOS\\Services\\Font_Pack_Loader' => $baseDir . '/includes/Services/Font_Pack_Loader.php',
     'WCPOS\\WooCommercePOS\\Services\\Landing_Profile' => $baseDir . '/includes/Services/Landing_Profile.php',
-    'WCPOS\\WooCommercePOS\\Services\\Legacy_Tables' => $baseDir . '/includes/Services/Legacy_Tables.php',
     'WCPOS\\WooCommercePOS\\Services\\Lifecycle_Events' => $baseDir . '/includes/Services/Lifecycle_Events.php',
     'WCPOS\\WooCommercePOS\\Services\\Local_Image_Resolver' => $baseDir . '/includes/Services/Local_Image_Resolver.php',
     'WCPOS\\WooCommercePOS\\Services\\Meta_Data_Repair' => $baseDir . '/includes/Services/Meta_Data_Repair.php',

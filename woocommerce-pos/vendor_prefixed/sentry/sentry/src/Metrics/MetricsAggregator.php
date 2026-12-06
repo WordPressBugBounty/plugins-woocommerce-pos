@@ -35,8 +35,8 @@ final class MetricsAggregator
      */
     private $metrics;
     /**
-     * @param int|float                                 $value
-     * @param array<string, int|float|string|bool|null> $attributes
+     * @param int|float                                    $value
+     * @param array<array-key, int|float|string|bool|null> $attributes
      */
     public function add(string $type, string $name, $value, array $attributes, ?Unit $unit) : void
     {
@@ -48,6 +48,15 @@ final class MetricsAggregator
                 $client->getOptions()->getLoggerOrNullLogger()->debug('Metrics value is neither int nor float. Metric will be discarded');
             }
             return;
+        }
+        foreach ($attributes as $key => $attributeValue) {
+            if (\is_string($key)) {
+                continue;
+            }
+            if ($client !== null) {
+                $client->getOptions()->getLoggerOrNullLogger()->info(\sprintf("Dropping metric attribute with non-string key '%s' and value of type '%s'.", $key, \gettype($attributeValue)));
+            }
+            unset($attributes[$key]);
         }
         if ($client !== null) {
             $options = $client->getOptions();

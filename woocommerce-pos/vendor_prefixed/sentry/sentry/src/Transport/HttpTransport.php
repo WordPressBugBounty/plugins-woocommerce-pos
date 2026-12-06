@@ -103,6 +103,8 @@ class HttpTransport implements TransportInterface
             $response = $this->httpClient->sendRequest($request, $this->options);
         } catch (\Throwable $exception) {
             $this->logger->error(\sprintf('Failed to send %s to %s. Reason: "%s".', $eventDescription, $targetDescription, $exception->getMessage()), ['exception' => $exception, 'event' => $event]);
+            // No response was received, so this is recorded like a failed connection
+            ClientReportAggregator::getInstance()->addEvent($event, Reason::networkError());
             return new Result(ResultStatus::failed());
         }
         // Sentry replies to rate limited requests with an error body, so the rate limits

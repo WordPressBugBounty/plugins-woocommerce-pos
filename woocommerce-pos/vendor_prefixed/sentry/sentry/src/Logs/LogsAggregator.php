@@ -53,7 +53,11 @@ final class LogsAggregator
         $traceData = $this->getTraceData($hub);
         $traceId = $traceData['trace_id'];
         $parentSpanId = $traceData['parent_span_id'];
-        $log = (new Log($timestamp, $traceId, $level, $formattedMessage))->setAttribute('sentry.release', $options->getRelease())->setAttribute('sentry.environment', $options->getEnvironment() ?? Event::DEFAULT_ENVIRONMENT)->setAttribute('server.address', $options->getServerName())->setAttribute('sentry.trace.parent_span_id', $parentSpanId);
+        $log = (new Log($timestamp, $traceId, $level, $formattedMessage))->setAttribute('sentry.environment', $options->getEnvironment() ?? Event::DEFAULT_ENVIRONMENT)->setAttribute('server.address', $options->getServerName())->setAttribute('sentry.trace.parent_span_id', $parentSpanId);
+        $release = $options->getRelease();
+        if ($release !== null) {
+            $log->setAttribute('sentry.release', $release);
+        }
         if ($client instanceof Client) {
             $log->setAttribute('sentry.sdk.name', $client->getSdkIdentifier());
             $log->setAttribute('sentry.sdk.version', $client->getSdkVersion());
