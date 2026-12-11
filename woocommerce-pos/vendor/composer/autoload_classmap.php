@@ -335,6 +335,7 @@ return array(
     'WCPOS\\WooCommercePOS\\Admin\\Settings' => $baseDir . '/includes/Admin/Settings.php',
     'WCPOS\\WooCommercePOS\\Admin\\Templates\\Single_Template' => $baseDir . '/includes/Admin/Templates/Single_Template.php',
     'WCPOS\\WooCommercePOS\\Admin\\User_Identity_Tool' => $baseDir . '/includes/Admin/User_Identity_Tool.php',
+    'WCPOS\\WooCommercePOS\\Bootstrap' => $baseDir . '/includes/Bootstrap.php',
     'WCPOS\\WooCommercePOS\\CLI\\Anon_ID_Command' => $baseDir . '/includes/CLI/Anon_ID_Command.php',
     'WCPOS\\WooCommercePOS\\CLI\\User_Identity_Command' => $baseDir . '/includes/CLI/User_Identity_Command.php',
     'WCPOS\\WooCommercePOS\\Catalog_Visibility' => $baseDir . '/includes/Catalog_Visibility.php',
