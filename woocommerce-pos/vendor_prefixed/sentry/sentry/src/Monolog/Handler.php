@@ -24,6 +24,7 @@ use WCPOS\Vendor\Sentry\State\Scope;
 final class Handler extends AbstractProcessingHandler
 {
     use CompatibilityProcessingHandlerTrait;
+    use SentryContextFlagTrait;
     private const CONTEXT_EXCEPTION_KEY = 'exception';
     /**
      * @var HubInterface
@@ -43,6 +44,18 @@ final class Handler extends AbstractProcessingHandler
         parent::__construct($level, $bubble);
         $this->hub = $hub;
         $this->fillExtraContext = $fillExtraContext;
+    }
+    /**
+     * @param array<string, mixed>|LogRecord $record
+     */
+    public function handle($record) : bool
+    {
+        /** @phpstan-ignore-next-line */
+        if (!$this->isHandling($record) || self::isSentryIssueDisabled($record)) {
+            return \false;
+        }
+        /** @phpstan-ignore-next-line */
+        return parent::handle($record);
     }
     /**
      * @param array<string, mixed>|LogRecord $record

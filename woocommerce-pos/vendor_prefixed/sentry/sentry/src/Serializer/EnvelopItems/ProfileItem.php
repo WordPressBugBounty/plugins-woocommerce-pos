@@ -14,10 +14,11 @@ class ProfileItem implements EnvelopeItemInterface
     public static function toEnvelopeItem(Event $event) : ?string
     {
         $header = ['type' => 'profile', 'content_type' => 'application/json'];
-        $profile = $event->getSdkMetadata('profile');
-        if (!$profile instanceof Profile) {
+        $sdkMetadata = $event->getSdkMetadata();
+        if (!isset($sdkMetadata['profile']) || !$sdkMetadata['profile'] instanceof Profile) {
             return null;
         }
+        $profile = $sdkMetadata['profile'];
         $payload = $profile->getFormattedData($event);
         if ($payload === null) {
             // The profile can never be sent, so detach it to not record its drop again

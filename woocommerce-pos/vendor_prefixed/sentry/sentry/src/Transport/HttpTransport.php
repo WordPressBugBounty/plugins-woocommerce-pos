@@ -11,6 +11,7 @@ use WCPOS\Vendor\Sentry\Event;
 use WCPOS\Vendor\Sentry\HttpClient\HttpClientInterface;
 use WCPOS\Vendor\Sentry\HttpClient\Request;
 use WCPOS\Vendor\Sentry\Options;
+use WCPOS\Vendor\Sentry\SentrySdk;
 use WCPOS\Vendor\Sentry\Serializer\PayloadSerializerInterface;
 use WCPOS\Vendor\Sentry\Spotlight\SpotlightClient;
 /**
@@ -93,6 +94,9 @@ class HttpTransport implements TransportInterface
         try {
             $payload = $this->payloadSerializer->serialize($event);
         } catch (\Throwable $exception) {
+            if (SentrySdk::isCancellation($exception)) {
+                throw $exception;
+            }
             $this->logger->error(\sprintf('Failed to serialize %s. Reason: "%s".', $eventDescription, $exception->getMessage()), ['exception' => $exception, 'event' => $event]);
             ClientReportAggregator::getInstance()->addEvent($event, Reason::internalSdkError());
             return new Result(ResultStatus::failed());
@@ -102,6 +106,9 @@ class HttpTransport implements TransportInterface
         try {
             $response = $this->httpClient->sendRequest($request, $this->options);
         } catch (\Throwable $exception) {
+            if (SentrySdk::isCancellation($exception)) {
+                throw $exception;
+            }
             $this->logger->error(\sprintf('Failed to send %s to %s. Reason: "%s".', $eventDescription, $targetDescription, $exception->getMessage()), ['exception' => $exception, 'event' => $event]);
             // No response was received, so this is recorded like a failed connection
             ClientReportAggregator::getInstance()->addEvent($event, Reason::networkError());
@@ -155,6 +162,9 @@ class HttpTransport implements TransportInterface
                 $this->logger->info(\sprintf('Failed to send the event to Spotlight. Reason: "%s".', $spotLightResponse->getError()), ['event' => $event]);
             }
         } catch (\Throwable $exception) {
+            if (SentrySdk::isCancellation($exception)) {
+                throw $exception;
+            }
             $this->logger->info(\sprintf('Failed to send the event to Spotlight. Reason: "%s".', $exception->getMessage()), ['exception' => $exception, 'event' => $event]);
         }
     }

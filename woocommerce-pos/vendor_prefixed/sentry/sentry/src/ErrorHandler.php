@@ -320,9 +320,11 @@ final class ErrorHandler
             } else {
                 $errorAsException = new \ErrorException(self::ERROR_LEVELS_DESCRIPTION[$level] . ': ' . $message, 0, $level, $file, $line);
             }
-            $backtrace = $this->cleanBacktraceFromErrorHandlerFrames($errorAsException->getTrace(), $errorAsException->getFile(), $errorAsException->getLine());
+            /** @var list<StacktraceFrame> $trace */
+            $trace = $errorAsException->getTrace();
+            $backtrace = $this->cleanBacktraceFromErrorHandlerFrames($trace, $errorAsException->getFile(), $errorAsException->getLine());
             $this->exceptionReflection->setValue($errorAsException, $backtrace);
-            $this->invokeListeners($this->errorListeners, $errorAsException);
+            $this->invokeListeners($this->errorListeners, $errorAsException, \true);
         }
         if ($this->previousErrorHandler !== null) {
             return \false !== ($this->previousErrorHandler)($level, $message, $file, $line, $errcontext);
@@ -500,12 +502,15 @@ final class ErrorHandler
      * @param callable[] $listeners The array of listeners to be called
      * @param \Throwable $throwable The exception to be passed onto listeners
      */
-    private function invokeListeners(array $listeners, \Throwable $throwable) : void
+    private function invokeListeners(array $listeners, \Throwable $throwable, bool $propagateCancellation = \false) : void
     {
         foreach ($listeners as $listener) {
             try {
                 $listener($throwable);
             } catch (\Throwable $exception) {
+                if ($propagateCancellation && SentrySdk::isCancellation($exception)) {
+                    throw $exception;
+                }
                 // Do nothing as this should be as transparent as possible
             }
         }

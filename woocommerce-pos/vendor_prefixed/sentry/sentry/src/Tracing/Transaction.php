@@ -129,13 +129,18 @@ final class Transaction extends Span
      */
     public function finish(?float $endTimestamp = null) : ?EventId
     {
-        Profiles::getInstance()->continuousProfiler()->stopForRootSpan((string) $this->getSpanId());
-        if ($this->endTimestamp !== null) {
-            // Transaction was already finished once and we don't want to re-flush it
-            return null;
+        try {
+            Profiles::getInstance()->continuousProfiler()->stopForRootSpan((string) $this->getSpanId());
+            if ($this->endTimestamp !== null) {
+                // Transaction was already finished once and we don't want to re-flush it
+                return null;
+            }
+            $profile = $this->profiler !== null ? $this->finishProfiler($this->profiler) : null;
+        } finally {
+            if ($this->endTimestamp === null) {
+                parent::finish($endTimestamp);
+            }
         }
-        $profile = $this->profiler !== null ? $this->finishProfiler($this->profiler) : null;
-        parent::finish($endTimestamp);
         if ($this->sampled !== \true) {
             $client = $this->hub->getClient();
             // Unsampled transactions have no span recorder, so only the span of the transaction itself is dropped
@@ -177,6 +182,9 @@ final class Transaction extends Span
             $profiler->stop();
             return $this->sampled === \true ? $profiler->getProfile() : null;
         } catch (\Throwable $exception) {
+            if (SentrySdk::isCancellation($exception)) {
+                throw $exception;
+            }
             $client = $this->hub->getClient();
             if ($client !== null) {
                 $client->getOptions()->getLoggerOrNullLogger()->error(\sprintf('Failed to stop the profiler. Reason: "%s".', $exception->getMessage()), ['exception' => $exception]);

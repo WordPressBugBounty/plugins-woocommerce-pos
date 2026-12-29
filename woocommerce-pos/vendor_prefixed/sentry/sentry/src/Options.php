@@ -509,7 +509,7 @@ final class Options
     }
     public function isSpotlightEnabled() : bool
     {
-        return \is_string($this->options['spotlight']) || $this->options['spotlight'];
+        return \is_string($this->options['spotlight']) || $this->options['spotlight'] === \true;
     }
     /**
      * @param bool|string $enable can be passed a boolean or the Spotlight URL (which will also enable Spotlight)

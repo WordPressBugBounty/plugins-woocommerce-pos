@@ -7,6 +7,7 @@ use WCPOS\Vendor\Psr\Log\LoggerInterface;
 use WCPOS\Vendor\Psr\Log\NullLogger;
 use WCPOS\Vendor\Sentry\ErrorHandler;
 use WCPOS\Vendor\Sentry\Profiling\Profiles;
+use WCPOS\Vendor\Sentry\SentrySdk;
 use WCPOS\Vendor\Sentry\Tracing\PropagationContext;
 /**
  * Manages runtime-local SDK state across different execution models.
@@ -127,12 +128,18 @@ final class RuntimeContextManager
         try {
             $runtimeContext->getLogsAggregator()->flush($hub);
         } catch (\Throwable $exception) {
+            if (SentrySdk::isCancellation($exception)) {
+                throw $exception;
+            }
             $logger->error('Failed to flush logs while ending a runtime context.', ['exception' => $exception, 'runtime_context_id' => $runtimeContext->getId()]);
         }
         // Keep metrics flush independent from logs flush so one bad callback does not block the rest.
         try {
             $runtimeContext->getMetricsAggregator()->flush($hub);
         } catch (\Throwable $exception) {
+            if (SentrySdk::isCancellation($exception)) {
+                throw $exception;
+            }
             $logger->error('Failed to flush trace metrics while ending a runtime context.', ['exception' => $exception, 'runtime_context_id' => $runtimeContext->getId()]);
         }
         $client = $hub->getClient();
@@ -143,6 +150,9 @@ final class RuntimeContextManager
         try {
             $client->flush($timeout);
         } catch (\Throwable $exception) {
+            if (SentrySdk::isCancellation($exception)) {
+                throw $exception;
+            }
             $logger->error('Failed to flush the client transport while ending a runtime context.', ['exception' => $exception, 'runtime_context_id' => $runtimeContext->getId()]);
         }
     }

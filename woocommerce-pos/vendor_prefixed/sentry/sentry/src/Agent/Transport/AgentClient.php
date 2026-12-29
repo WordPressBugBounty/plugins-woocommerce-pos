@@ -7,6 +7,7 @@ use WCPOS\Vendor\Sentry\HttpClient\HttpClientInterface;
 use WCPOS\Vendor\Sentry\HttpClient\Request;
 use WCPOS\Vendor\Sentry\HttpClient\Response;
 use WCPOS\Vendor\Sentry\Options;
+use WCPOS\Vendor\Sentry\SentrySdk;
 class AgentClient implements HttpClientInterface
 {
     private const SOCKET_TIMEOUT_SECONDS = 0.01;
@@ -145,6 +146,9 @@ class AgentClient implements HttpClientInterface
         try {
             $fallbackClient = ($this->fallbackClientFactory)();
         } catch (\Throwable $exception) {
+            if (SentrySdk::isCancellation($exception)) {
+                throw $exception;
+            }
             $this->fallbackClientFactory = null;
             $this->fallbackClientError = \sprintf('Failed to initialize fallback HTTP client. Reason: "%s". Fallback delivery has been disabled.', $exception->getMessage());
             return null;
@@ -178,6 +182,9 @@ class AgentClient implements HttpClientInterface
             try {
                 return $fallbackClient->sendRequest($request, $options);
             } catch (\Throwable $exception) {
+                if (SentrySdk::isCancellation($exception)) {
+                    throw $exception;
+                }
                 $options->getLoggerOrNullLogger()->debug('Fallback HTTP client failed while sending envelope.', \array_merge($logContext, ['exception' => $exception]));
                 return new Response(502, [], \sprintf('Failed to send envelope using fallback HTTP client. Reason: "%s".', $exception->getMessage()));
             }

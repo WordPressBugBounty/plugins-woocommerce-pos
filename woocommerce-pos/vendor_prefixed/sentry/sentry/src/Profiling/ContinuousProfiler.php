@@ -154,6 +154,7 @@ final class ContinuousProfiler
             $this->nextFlushTimestamp = \microtime(\true) + $this->flushInterval;
             // The callback runs while sampling the application, so nothing may be thrown into the application code
             try {
+                /** @var \ExcimerLog $excimerLog */
                 $this->completeChunks($excimerLog);
             } catch (\Throwable $exception) {
                 $client = SentrySdk::getCurrentHub()->getClient();
@@ -230,9 +231,13 @@ final class ContinuousProfiler
         $this->profiler->stop();
         // Passes the remaining samples to the flush callback
         $this->profiler->flush();
-        $this->capturePendingChunks();
-        $this->clearProfiler();
+        // Sending a chunk can yield to another root span starting its own recording.
+        $chunks = $this->clearProfiler();
         $this->activeRootSpans = [];
+        $client = SentrySdk::getCurrentHub()->getClient();
+        if ($client !== null) {
+            $this->sendChunks($client, $chunks);
+        }
     }
     public function flush() : void
     {
@@ -287,14 +292,7 @@ final class ContinuousProfiler
         if ($client === null || $this->pendingChunks->isEmpty()) {
             return;
         }
-        // Stopping or flushing the profiler and ending a runtime context must not fail because of a chunk
-        try {
-            foreach ($this->pendingChunks->drain() as $profileChunk) {
-                $client->captureEvent(Event::createProfileChunk()->setProfileChunk($profileChunk));
-            }
-        } catch (\Throwable $exception) {
-            $client->getOptions()->getLoggerOrNullLogger()->error('Failed to send the profile chunks.', ['exception' => $exception]);
-        }
+        $this->sendChunks($client, $this->pendingChunks->drain());
     }
     public function isRunning() : bool
     {
@@ -395,7 +393,27 @@ final class ContinuousProfiler
         $profileData = ExcimerLogConverter::convert($entries, $client->getOptions());
         $this->pendingChunks->push(new ProfileChunk($this->profilerId, $this->startTimestamp, $profileData, $client->getOptions()));
     }
-    private function clearProfiler() : void
+    /**
+     * @param ProfileChunk[] $chunks
+     */
+    private function sendChunks(ClientInterface $client, array $chunks) : void
+    {
+        // Stopping or flushing the profiler and ending a runtime context must not fail because of a chunk
+        try {
+            foreach ($chunks as $profileChunk) {
+                $client->captureEvent(Event::createProfileChunk()->setProfileChunk($profileChunk));
+            }
+        } catch (\Throwable $exception) {
+            if (SentrySdk::isCancellation($exception)) {
+                throw $exception;
+            }
+            $client->getOptions()->getLoggerOrNullLogger()->error('Failed to send the profile chunks.', ['exception' => $exception]);
+        }
+    }
+    /**
+     * @return ProfileChunk[] The completed chunks of the recording being cleared
+     */
+    private function clearProfiler() : array
     {
         // Clear the flush callback so that the samples are discarded
         if ($this->profiler !== null) {
@@ -407,8 +425,7 @@ final class ContinuousProfiler
         $this->startTimestamp = null;
         $this->paused = \false;
         $this->pauseTimestamps = [];
-        // A forked process inherits the completed chunks, which the parent process captures itself
-        $this->pendingChunks->drain();
+        return $this->pendingChunks->drain();
     }
     private function resumeTimer() : void
     {
@@ -437,6 +454,7 @@ final class ContinuousProfiler
             return \true;
         });
         try {
+            // The parent process captures its own completed chunks, so discard them in the child
             $this->clearProfiler();
         } finally {
             \restore_error_handler();

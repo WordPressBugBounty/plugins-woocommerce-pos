@@ -407,8 +407,9 @@ class Order_Writer extends Null_Writer {
 				$order->set_created_via( 'woocommerce-pos' );
 			}
 		};
-		$qd = new Quick_Discount();
-		$persist_discount = static function ( $order, $request, $creating ) use ( $qd, $context, $prepared ) {
+		$qd               = new Quick_Discount();
+		$written_id       = 0;
+		$persist_discount = static function ( $order, $request, $creating ) use ( $qd, $context, $prepared, &$written_id ) {
 			// save_object() reloads the order before this action: compare IDs, not objects.
 			$intent  = Order_Write_Intent::current();
 			$subject = null !== $intent ? $intent->subject() : null;
@@ -416,6 +417,7 @@ class Order_Writer extends Null_Writer {
 			if ( $order instanceof \WC_Order && $id === $order->get_id()
 				&& $request->get_route() === $prepared['route'] && ( 'create' === $context['operation'] ) === $creating ) {
 				$qd->persist( $order );
+				$written_id = $order->get_id();
 			}
 		};
 		// wc/v3 adjusts a set line's stock only on processing/completed/on-hold (and restores a removed
@@ -448,9 +450,16 @@ class Order_Writer extends Null_Writer {
 			// push added by its id. It matches coupon items by code, so the acked coupon line ids survive.
 			// rest_do_request() answers a refused write with an error response, not a WP_Error.
 			$written = ! is_wp_error( $response ) && ! ( $response instanceof \WP_REST_Response && $response->is_error() );
+			if ( ! $written && 'create' === $context['operation'] ) {
+				self::delete_refused_draft( $response );
+			}
 			$order   = ! empty( $context['recalculate_coupons'] ) && $written ? wc_get_order( $context['id'] ) : null;
 			if ( $order instanceof \WC_Order ) {
 				$order->recalculate_coupons();
+			}
+			$order = $written && $written_id ? wc_get_order( $written_id ) : null;
+			if ( $order instanceof \WC_Order ) {
+				self::keep_posted_coupon_uuids( $order, $prepared['payload']['coupon_lines'] ?? null );
 			}
 			return $response;
 		} finally {
@@ -463,6 +472,27 @@ class Order_Writer extends Null_Writer {
 			if ( 'create' === $context['operation'] ) {
 				remove_action( 'woocommerce_before_order_object_save', $created_via );
 			}
+		}
+	}
+
+	/**
+	 * Remove the order a refused create left behind (ruled 2026-12-22: delete the draft when the save is refused).
+	 *
+	 * wc/v3 saves a new order before it applies coupon_lines; when a coupon is then refused it marks
+	 * that order `checkout-draft` and names it in `new_draft_order_id`. Nothing completes or removes
+	 * it, and a retry of the same create would claim it by its uuid. Only the order this request
+	 * created is removed: the id must be the intent's subject, the new order wc/v3 prepared.
+	 *
+	 * @param mixed $response The refused wc/v3 response.
+	 */
+	private static function delete_refused_draft( $response ): void {
+		$data    = $response instanceof \WP_REST_Response ? $response->get_data() : null;
+		$draft   = is_array( $data ) ? (int) ( $data['data']['new_draft_order_id'] ?? 0 ) : 0;
+		$intent  = Order_Write_Intent::current();
+		$subject = null !== $intent ? $intent->subject() : null;
+		$order   = $draft > 0 && $subject instanceof \WC_Order && $draft === $subject->get_id() ? wc_get_order( $draft ) : null;
+		if ( $order instanceof \WC_Order ) {
+			$order->delete( true );
 		}
 	}
 
@@ -527,6 +557,35 @@ class Order_Writer extends Null_Writer {
 			return new WP_Error( 'woo_rxdb_sync_record_locked', $error->getMessage(), array( 'status' => 409 ) );
 		}
 		return is_wp_error( $adopted ) ? $adopted : null;
+	}
+
+	/**
+	 * Give each coupon line this write applied the line uuid the till posted for its code.
+	 *
+	 * wc/v3 applies coupon_lines by code and drops their meta_data, so the store minted a fresh
+	 * uuid on the next read and the till, which pairs acked lines by that uuid alone, could not
+	 * find its line. A code appears once per order; a uuid posted on two codes would make two lines
+	 * look like one, so it is not kept. A line posted without a usable uuid keeps the one the store
+	 * makes; an unchanged coupon set never reaches wc/v3, so its lines are not touched.
+	 *
+	 * @param \WC_Order $order  The saved order.
+	 * @param mixed     $posted The forwarded coupon_lines.
+	 */
+	private static function keep_posted_coupon_uuids( \WC_Order $order, $posted ): void {
+		$uuids = array();
+		foreach ( is_array( $posted ) ? $posted : array() as $line ) {
+			if ( is_array( $line ) && is_string( $line['code'] ?? null ) && is_array( $line['meta_data'] ?? null ) ) {
+				$uuids[ wc_strtolower( wc_format_coupon_code( $line['code'] ) ) ] = Pos_Uuid::read_valid_uuid_from_meta( $line['meta_data'] );
+			}
+		}
+		$posted_count = array_count_values( array_filter( $uuids ) );
+		foreach ( $order->get_coupons() as $item ) {
+			$uuid = $uuids[ wc_strtolower( $item->get_code() ) ] ?? '';
+			if ( '' !== $uuid && 1 === $posted_count[ $uuid ] && $uuid !== $item->get_meta( Pos_Uuid::META_KEY, true ) ) {
+				$item->update_meta_data( Pos_Uuid::META_KEY, $uuid );
+				$item->save();
+			}
+		}
 	}
 
 	/**

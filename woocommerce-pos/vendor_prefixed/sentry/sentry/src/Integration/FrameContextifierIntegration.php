@@ -61,8 +61,9 @@ final class FrameContextifierIntegration implements IntegrationInterface
                     $integration->addContextToStacktraceFrames($maxContextLines, $stacktrace);
                 }
                 foreach ($event->getExceptions() as $exception) {
-                    if ($exception->getStacktrace() !== null) {
-                        $integration->addContextToStacktraceFrames($maxContextLines, $exception->getStacktrace());
+                    $exceptionStacktrace = $exception->getStacktrace();
+                    if ($exceptionStacktrace !== null) {
+                        $integration->addContextToStacktraceFrames($maxContextLines, $exceptionStacktrace);
                     }
                 }
             } finally {
@@ -93,10 +94,11 @@ final class FrameContextifierIntegration implements IntegrationInterface
      */
     private function addContextToStacktraceFrame(int $maxContextLines, Frame $frame) : void
     {
-        if ($frame->getAbsoluteFilePath() === null) {
+        $absoluteFilePath = $frame->getAbsoluteFilePath();
+        if ($absoluteFilePath === null) {
             return;
         }
-        $sourceCodeExcerpt = $this->getSourceCodeExcerpt($maxContextLines, $frame->getAbsoluteFilePath(), $frame->getLine());
+        $sourceCodeExcerpt = $this->getSourceCodeExcerpt($maxContextLines, $absoluteFilePath, $frame->getLine());
         $frame->setPreContext($sourceCodeExcerpt['pre_context']);
         $frame->setContextLine($sourceCodeExcerpt['context_line']);
         $frame->setPostContext($sourceCodeExcerpt['post_context']);
@@ -151,6 +153,9 @@ final class FrameContextifierIntegration implements IntegrationInterface
             }
             $this->excerptCache[$cacheKey] = $frame;
         } catch (\Throwable $exception) {
+            if (SentrySdk::isCancellation($exception)) {
+                throw $exception;
+            }
             $this->logger->warning(\sprintf('Failed to get the source code excerpt for the file "%s".', $filePath), ['exception' => $exception]);
         }
         return $frame;

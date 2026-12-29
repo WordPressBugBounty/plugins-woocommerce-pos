@@ -9,6 +9,7 @@ use WCPOS\Vendor\Sentry\Event;
 use WCPOS\Vendor\Sentry\EventHint;
 use WCPOS\Vendor\Sentry\EventType;
 use WCPOS\Vendor\Sentry\Options;
+use WCPOS\Vendor\Sentry\SentrySdk;
 use WCPOS\Vendor\Sentry\Severity;
 use WCPOS\Vendor\Sentry\Tracing\DynamicSamplingContext;
 use WCPOS\Vendor\Sentry\Tracing\PropagationContext;
@@ -119,7 +120,7 @@ class Scope
      */
     public function setTags(array $tags) : self
     {
-        $this->tags = \array_merge($this->tags, $tags);
+        $this->tags = \array_replace($this->tags, $tags);
         return $this;
     }
     /**
@@ -207,7 +208,7 @@ class Scope
      */
     public function setExtras(array $extras) : self
     {
-        $this->extra = \array_merge($this->extra, $extras);
+        $this->extra = \array_replace($this->extra, $extras);
         return $this;
     }
     /**
@@ -224,6 +225,9 @@ class Scope
         try {
             $resolvedUser = $userResolver();
         } catch (\Throwable $exception) {
+            if (SentrySdk::isCancellation($exception)) {
+                throw $exception;
+            }
             $resolvedUser = null;
         } finally {
             $this->userResolver = $userResolver;
@@ -395,6 +399,9 @@ class Scope
         try {
             $context = $callback();
         } catch (\Throwable $exception) {
+            if (SentrySdk::isCancellation($exception)) {
+                throw $exception;
+            }
             return null;
         }
         if (!\is_array($context)) {
@@ -446,7 +453,7 @@ class Scope
             $event->setLevel($this->level);
         }
         if (!empty($this->tags)) {
-            $event->setTags(\array_merge($this->tags, $event->getTags()));
+            $event->setTags(\array_replace($this->tags, $event->getTags()));
         }
         if (!empty($this->flags)) {
             $event->setContext('flags', ['values' => \array_map(static function (array $flag) {
@@ -454,7 +461,7 @@ class Scope
             }, \array_values($this->flags))]);
         }
         if (!empty($this->extra)) {
-            $event->setExtra(\array_merge($this->extra, $event->getExtra()));
+            $event->setExtra(\array_replace($this->extra, $event->getExtra()));
         }
         $scopeUser = $this->getUser();
         if ($scopeUser !== null) {
@@ -480,18 +487,21 @@ class Scope
         if (!\array_key_exists('trace', $event->getContexts())) {
             $event->setContext('trace', $traceContext);
         }
-        if ($this->span !== null) {
-            // Apply the dynamic sampling context to errors if there is a Transaction on the Scope
-            $transaction = $this->span->getTransaction();
-            if ($transaction !== null) {
-                $event->setSdkMetadata('dynamic_sampling_context', $transaction->getDynamicSamplingContext());
+        // Do not override a dynamic sampling context already present, a transaction sets its own when it finishes
+        if ($event->getSdkMetadata('dynamic_sampling_context') === null) {
+            if ($this->span !== null) {
+                // Apply the dynamic sampling context to errors if there is a Transaction on the Scope
+                $transaction = $this->span->getTransaction();
+                if ($transaction !== null) {
+                    $event->setSdkMetadata('dynamic_sampling_context', $transaction->getDynamicSamplingContext());
+                }
+            } elseif ($externalPropagationContext === null) {
+                $dynamicSamplingContext = $this->propagationContext->getDynamicSamplingContext();
+                if ($dynamicSamplingContext === null && $options !== null) {
+                    $dynamicSamplingContext = DynamicSamplingContext::fromOptions($options, $this);
+                }
+                $event->setSdkMetadata('dynamic_sampling_context', $dynamicSamplingContext);
             }
-        } elseif ($externalPropagationContext === null) {
-            $dynamicSamplingContext = $this->propagationContext->getDynamicSamplingContext();
-            if ($dynamicSamplingContext === null && $options !== null) {
-                $dynamicSamplingContext = DynamicSamplingContext::fromOptions($options, $this);
-            }
-            $event->setSdkMetadata('dynamic_sampling_context', $dynamicSamplingContext);
         }
         // PHP stores a numeric context name like "404" as an integer array key. array_replace() keeps
         // such a key, whereas array_merge() would renumber it.
@@ -512,6 +522,9 @@ class Scope
             try {
                 $event = $processor($event, $hint);
             } catch (\Throwable $exception) {
+                if (SentrySdk::isCancellation($exception)) {
+                    throw $exception;
+                }
                 if ($options !== null) {
                     $options->getLoggerOrNullLogger()->error(\sprintf('The event processor failed with exception: "%s".', $exception->getMessage()));
                 }

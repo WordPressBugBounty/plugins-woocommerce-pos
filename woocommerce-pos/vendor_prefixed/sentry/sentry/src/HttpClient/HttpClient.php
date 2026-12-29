@@ -45,8 +45,11 @@ class HttpClient implements HttpClientInterface
         $curlHandle = \curl_init();
         $requestHeaders = Http::getRequestHeaders($dsn, $this->sdkIdentifier, $this->sdkVersion);
         if (\extension_loaded('zlib') && $options->isHttpCompressionEnabled()) {
-            $requestData = \gzcompress($requestData, -1, \ZLIB_ENCODING_GZIP);
-            $requestHeaders[] = 'Content-Encoding: gzip';
+            $compressedRequestData = \gzcompress($requestData, -1, \ZLIB_ENCODING_GZIP);
+            if ($compressedRequestData !== \false) {
+                $requestData = $compressedRequestData;
+                $requestHeaders[] = 'Content-Encoding: gzip';
+            }
         }
         $responseHeaders = [];
         $responseHeaderCallback = static function ($curlHandle, $headerLine) use(&$responseHeaders) : int {
@@ -55,8 +58,8 @@ class HttpClient implements HttpClientInterface
         \curl_setopt($curlHandle, \CURLOPT_URL, $dsn->getEnvelopeApiEndpointUrl());
         \curl_setopt($curlHandle, \CURLOPT_HTTPHEADER, $requestHeaders);
         \curl_setopt($curlHandle, \CURLOPT_USERAGENT, $this->sdkIdentifier . '/' . $this->sdkVersion);
-        \curl_setopt($curlHandle, \CURLOPT_TIMEOUT_MS, $options->getHttpTimeout() * 1000);
-        \curl_setopt($curlHandle, \CURLOPT_CONNECTTIMEOUT_MS, $options->getHttpConnectTimeout() * 1000);
+        \curl_setopt($curlHandle, \CURLOPT_TIMEOUT_MS, (int) ($options->getHttpTimeout() * 1000));
+        \curl_setopt($curlHandle, \CURLOPT_CONNECTTIMEOUT_MS, (int) ($options->getHttpConnectTimeout() * 1000));
         \curl_setopt($curlHandle, \CURLOPT_ENCODING, '');
         \curl_setopt($curlHandle, \CURLOPT_POST, \true);
         \curl_setopt($curlHandle, \CURLOPT_POSTFIELDS, $requestData);

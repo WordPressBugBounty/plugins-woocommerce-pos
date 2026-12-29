@@ -31,7 +31,7 @@ class Client implements ClientInterface
     /**
      * The version of the SDK.
      */
-    public const SDK_VERSION = '4.39.0';
+    public const SDK_VERSION = '4.40.0';
     /**
      * Regex pattern to detect if a string is a regex pattern (starts and ends with / optionally followed by flags).
      * Supported flags: i (case-insensitive), m (multiline), s (dotall), u (unicode).
@@ -157,6 +157,9 @@ class Client implements ClientInterface
                 return $event->getId();
             }
         } catch (\Throwable $exception) {
+            if (SentrySdk::isCancellation($exception)) {
+                throw $exception;
+            }
             $this->logger->error(\sprintf('Failed to send the event to Sentry. Reason: "%s".', $exception->getMessage()), ['exception' => $exception, 'event' => $event]);
         }
         return null;
@@ -246,7 +249,7 @@ class Client implements ClientInterface
         $this->addMissingStacktraceToEvent($event);
         $event->setSdkIdentifier($this->sdkIdentifier);
         $event->setSdkVersion($this->sdkVersion);
-        $event->setTags(\array_merge($this->options->getTags(), $event->getTags()));
+        $event->setTags(\array_replace($this->options->getTags(), $event->getTags()));
         if ($event->getServerName() === null) {
             $event->setServerName($this->options->getServerName());
         }
@@ -419,6 +422,9 @@ class Client implements ClientInterface
                 try {
                     return $this->options->getBeforeSendCallback()($event, $hint);
                 } catch (\Throwable $exception) {
+                    if (SentrySdk::isCancellation($exception)) {
+                        throw $exception;
+                    }
                     $this->logger->error(\sprintf('The "before_send" callback failed with exception: "%s".', $exception->getMessage()));
                     return null;
                 }
@@ -426,6 +432,9 @@ class Client implements ClientInterface
                 try {
                     return $this->options->getBeforeSendTransactionCallback()($event, $hint);
                 } catch (\Throwable $exception) {
+                    if (SentrySdk::isCancellation($exception)) {
+                        throw $exception;
+                    }
                     $this->logger->error(\sprintf('The "before_send_transaction" callback failed with exception: "%s".', $exception->getMessage()));
                     return null;
                 }
@@ -433,6 +442,9 @@ class Client implements ClientInterface
                 try {
                     return $this->options->getBeforeSendCheckInCallback()($event, $hint);
                 } catch (\Throwable $exception) {
+                    if (SentrySdk::isCancellation($exception)) {
+                        throw $exception;
+                    }
                     $this->logger->error(\sprintf('The "before_send_check_in" callback failed with exception: "%s".', $exception->getMessage()));
                     return null;
                 }
@@ -480,8 +492,8 @@ class Client implements ClientInterface
      */
     private function addThrowableToEvent(Event $event, \Throwable $exception, EventHint $hint) : void
     {
-        if ($exception instanceof \ErrorException && $event->getLevel() === null) {
-            $event->setLevel(Severity::fromError($exception->getSeverity()));
+        if ($event->getLevel() === null) {
+            $event->setLevel($exception instanceof \ErrorException ? Severity::fromError($exception->getSeverity()) : Severity::error());
         }
         $exceptions = [];
         do {

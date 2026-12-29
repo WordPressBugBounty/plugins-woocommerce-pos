@@ -4,6 +4,7 @@ declare (strict_types=1);
 namespace WCPOS\Vendor\Sentry\DataCollection;
 
 use WCPOS\Vendor\Psr\Http\Message\StreamInterface;
+use WCPOS\Vendor\Sentry\SentrySdk;
 /**
  * Reads a PSR-7 body and restores it's original position after reading finished.
  * It will only read body streams that are seekable, otherwise it could consume the body
@@ -27,11 +28,12 @@ final class Psr7BodyReader
         if (!$stream->isReadable() || !$stream->isSeekable()) {
             return null;
         }
+        $cancellation = null;
+        $body = '';
         try {
             $position = $stream->tell();
             try {
                 $stream->rewind();
-                $body = '';
                 $readLimit = $truncate ? $limit : $limit + 1;
                 while (($unlimited || \strlen($body) < $readLimit) && !$stream->eof()) {
                     $bytesToRead = 10000;
@@ -44,11 +46,29 @@ final class Psr7BodyReader
                     }
                     $body .= $buffer;
                 }
+            } catch (\Throwable $exception) {
+                if (SentrySdk::isCancellation($exception)) {
+                    $cancellation = $exception;
+                } else {
+                    throw $exception;
+                }
             } finally {
-                $stream->seek($position);
+                try {
+                    $stream->seek($position);
+                } catch (\Throwable $seekException) {
+                    if ($cancellation === null) {
+                        throw $seekException;
+                    }
+                }
             }
         } catch (\RuntimeException $exception) {
+            if (SentrySdk::isCancellation($exception)) {
+                throw $exception;
+            }
             return null;
+        }
+        if ($cancellation !== null) {
+            throw $cancellation;
         }
         if (!$unlimited && !$truncate && \strlen($body) > $limit) {
             return null;

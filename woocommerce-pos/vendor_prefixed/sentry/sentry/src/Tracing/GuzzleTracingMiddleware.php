@@ -79,6 +79,7 @@ final class GuzzleTracingMiddleware
                     if ($responseOrException instanceof ResponseInterface) {
                         $response = $responseOrException;
                     } elseif ($responseOrException instanceof GuzzleRequestException && \method_exists($responseOrException, 'getResponse')) {
+                        /** @var ResponseInterface|null $response */
                         $response = $responseOrException->getResponse();
                     }
                     $breadcrumbLevel = Breadcrumb::LEVEL_INFO;

@@ -49,6 +49,12 @@ final class MetricsAggregator
             }
             return;
         }
+        if (\is_float($value) && !\is_finite($value)) {
+            if ($client !== null) {
+                $client->getOptions()->getLoggerOrNullLogger()->debug('Metrics value is not finite (NaN or infinity). Metric will be discarded');
+            }
+            return;
+        }
         foreach ($attributes as $key => $attributeValue) {
             if (\is_string($key)) {
                 continue;
@@ -100,6 +106,9 @@ final class MetricsAggregator
                     return;
                 }
             } catch (\Throwable $exception) {
+                if (SentrySdk::isCancellation($exception)) {
+                    throw $exception;
+                }
                 $client->getOptions()->getLoggerOrNullLogger()->error(\sprintf('The "before_send_metric" callback failed with exception: "%s".', $exception->getMessage()));
                 ClientReportAggregator::getInstance()->add(DataCategory::metric(), Reason::beforeSend(), 1);
                 return;

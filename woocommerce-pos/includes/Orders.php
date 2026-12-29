@@ -93,6 +93,7 @@ class Orders {
 		add_filter( 'wc_stripe_allowed_payment_processing_statuses', array( $this, 'stripe_allowed_payment_processing_statuses' ), 10, 1 );
 		add_filter( 'woocommerce_analytics_excluded_order_statuses', array( $this, 'analytics_excluded_order_statuses' ), 10, 1 );
 		add_filter( 'woocommerce_payment_complete_order_status', array( $this, 'payment_complete_order_status' ), 10, 3 );
+		add_filter( 'woocommerce_payment_complete_order_status', array( $this, 'cod_payment_complete_order_status' ), 11, 3 );
 		add_filter( 'woocommerce_bacs_process_payment_order_status', array( $this, 'offline_process_payment_order_status' ), 10, 2 );
 		add_filter( 'woocommerce_cheque_process_payment_order_status', array( $this, 'offline_process_payment_order_status' ), 10, 2 );
 		add_filter( 'woocommerce_cod_process_payment_order_status', array( $this, 'offline_process_payment_order_status' ), 10, 2 );
@@ -282,6 +283,27 @@ class Orders {
 	}
 
 	/**
+	 * Keep the configured status on a paid POS order taken by cash on delivery.
+	 *
+	 * WooCommerce's COD gateway answers 'completed' on this filter at priority 10, after
+	 * payment_complete_order_status(). Only a paid order is corrected: WooCommerce asks
+	 * the same filter to decide the paid date of an unpaid one.
+	 *
+	 * @param mixed             $status Status answered so far; another plugin's callback may have returned nothing.
+	 * @param int               $id     Order ID.
+	 * @param WC_Abstract_Order $order  The order object.
+	 *
+	 * @return mixed
+	 */
+	public function cod_payment_complete_order_status( $status, int $id, WC_Abstract_Order $order ) {
+		if ( ! $order instanceof WC_Order || 'cod' !== $order->get_payment_method() || ! $order->get_date_paid( 'edit' ) ) {
+			return $status;
+		}
+
+		return $this->payment_complete_order_status( (string) $status, $id, $order );
+	}
+
+	/**
 	 * Process payment order status for offline gateways (BACS, cheque, COD).
 	 *
 	 * @param string            $status Order status from gateway.
@@ -290,7 +312,7 @@ class Orders {
 	 * @return string
 	 */
 	public function offline_process_payment_order_status( string $status, WC_Abstract_Order $order ): string {
-		if ( ! wcpos_request() ) {
+		if ( ! wcpos_request() || ! Gateways::is_cashier_request( $order->get_id() ) ) {
 			return $status;
 		}
 
@@ -494,7 +516,7 @@ class Orders {
 	 * @return array
 	 */
 	public function apply_unpaid_gateway_order_status( $result, $order_id ) {
-		if ( ! wcpos_request() ) {
+		if ( ! wcpos_request() || ! Gateways::is_cashier_request( (int) $order_id ) ) {
 			return $result;
 		}
 
@@ -1163,6 +1185,7 @@ class Orders {
 	 * instead. The v1 controller corrected this per-dispatch (issue #1403 row 2); this
 	 * global, request-gated registration serves both the v1 routes and the v2 push's
 	 * inner wc/v3 forward (which carries the X-WCPOS header) with one implementation.
+	 * A negative fee carrying date_paid_gmt item meta is a 1.x partial payment and carries no tax.
 	 * Static so V1\Orders_Controller can delegate without constructing the service.
 	 *
 	 * @param \WC_Order_Item_Fee $fee_item          The fee item.
@@ -1189,6 +1212,13 @@ class Orders {
 		// .claude/research/2026-08-06-wc-negative-fee-tax.md.
 		// wcpos_is_pos_order() safely returns false for any non-order input.
 		if ( ! wcpos_is_pos_order( $fee_item->get_order() ) && ! wcpos_request() ) {
+			return;
+		}
+
+		// WCPOS 1.x Cash recorded a partial payment as a negative fee.
+		if ( '' !== (string) $fee_item->get_meta( 'date_paid_gmt', true ) ) {
+			$fee_item->set_tax_status( 'none' );
+			$fee_item->set_taxes( array() );
 			return;
 		}
 

@@ -64,10 +64,10 @@ class TransactionItem implements EnvelopeItemInterface
             $payload['modules'] = $event->getModules();
         }
         if (!empty($event->getExtra())) {
-            $payload['extra'] = $event->getExtra();
+            $payload['extra'] = (object) $event->getExtra();
         }
         if (!empty($event->getTags())) {
-            $payload['tags'] = $event->getTags();
+            $payload['tags'] = (object) $event->getTags();
         }
         $user = $event->getUser();
         if ($user !== null) {
@@ -92,6 +92,7 @@ class TransactionItem implements EnvelopeItemInterface
             $payload['request'] = $event->getRequest();
         }
         $payload['spans'] = \array_values(\array_map([self::class, 'serializeSpan'], $transactionSpans));
+        /** @var TransactionMetadata|null $transactionMetadata */
         $transactionMetadata = $event->getSdkMetadata('transaction_metadata');
         if ($transactionMetadata instanceof TransactionMetadata) {
             $payload['transaction_info']['source'] = (string) $transactionMetadata->getSource();
